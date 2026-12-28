@@ -44,9 +44,7 @@ Add this to your wrangler config file:
 
 ```toml
 # wrangler.toml
-r2_buckets = [
-  { binding = "REGISTRY", bucket_name = "r2-registry" }
-]
+r2_buckets = [{ binding = "REGISTRY", bucket_name = "r2-registry" }]
 ```
 
 3. Deploy your image registry
