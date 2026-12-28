@@ -506,7 +506,7 @@ export class R2Registry implements Registry {
     const shaWriter = sha256.getWriter();
     const blob = await readableToBlob(reader, shaWriter);
     reader.releaseLock();
-    shaWriter.close();
+    void shaWriter.close(); // `sha256.digest` settles once this is done.
     const digest = await sha256.digest;
     const digestStr = hexToDigest(digest);
     const text = await blob.text();

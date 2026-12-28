@@ -49,8 +49,9 @@ export async function getSHA256(data: string, prefix: string = SHA256_PREFIX + "
   const w = sha256.getWriter();
   const encoder = new TextEncoder();
   const arr = encoder.encode(data);
-  w.write(arr);
-  w.close();
+  // `sha256.digest` settles once both are done.
+  void w.write(arr);
+  void w.close();
   return hexToDigest(await sha256.digest, prefix);
 }
 

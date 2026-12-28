@@ -344,7 +344,7 @@ export class RegistryHTTPClient implements Registry {
       method: "POST",
       body: params.toString(),
     });
-    if (response.status === 404 || response.status === 405 || response.status == 401) {
+    if (response.status === 404 || response.status === 405 || response.status === 401) {
       console.debug(
         this.url.toString(),
         "Oauth 404/401/405... Falling back to simple token authentication, see https://distribution.github.io/distribution/spec/auth/token",

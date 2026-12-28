@@ -33,7 +33,7 @@ export class ReadableLimiter extends stream.Readable {
       this.written += toPushNow.length;
 
       // if no leftovers left to write from before
-      if (this.leftover.length == 0) {
+      if (this.leftover.length === 0) {
         this.leftover = undefined;
       }
       return;

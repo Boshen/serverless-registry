@@ -2,7 +2,7 @@ import { $, CryptoHasher, file, write } from "bun";
 import { extract } from "tar";
 
 import stream from "node:stream";
-import { mkdir } from "node:fs/promises";
+import { mkdir, rename, rm } from "node:fs/promises";
 
 const username = process.env["USERNAME_REGISTRY"];
 async function read(stream: stream.Readable): Promise<string> {
@@ -62,7 +62,7 @@ const imagePath = ".output-image";
 if (!(await file(tarFile).exists())) {
   const output = await $`docker save ${image} --output ${tarFile}`;
 
-  if (output.exitCode != 0) {
+  if (output.exitCode !== 0) {
     console.error("Error saving image", image, output.text());
     process.exit(1);
   }
@@ -84,10 +84,10 @@ type DockerSaveConfigManifest = {
   Layers: string[];
 }[];
 
-import path from "path";
+import path from "node:path";
 const manifests = (await Bun.file(path.join(imagePath, "manifest.json")).json()) as DockerSaveConfigManifest;
 
-if (manifests.length == 0) {
+if (manifests.length === 0) {
   console.error("unexpected manifest of length 0");
   process.exit(1);
 }
@@ -99,7 +99,6 @@ if (manifests.length > 1) {
 import plimit from "p-limit";
 const pool = plimit(5);
 import zlib from "node:zlib";
-import { rename, rm } from "node:fs/promises";
 
 const cacheFolder = ".cache";
 
@@ -139,7 +138,7 @@ for (const layer of manifest.Layers) {
       const writeStream = new stream.Writable({
         write(val: Buffer, _, cb) {
           hasher.update(val, "binary");
-          cacheWriter.write(val);
+          void cacheWriter.write(val);
           cb();
         },
       });
@@ -300,7 +299,7 @@ async function pushLayer(layerDigest: string, readableStream: ReadableStream, to
     written += previousReadable.written;
     end += previousReadable.written;
     location = patchChunkResult.headers.get("location") ?? location;
-    if (totalLayerSizeLeft != 0) console.log(layerDigest + ":", totalLayerSizeLeft, "upload bytes left.");
+    if (totalLayerSizeLeft !== 0) console.log(layerDigest + ":", totalLayerSizeLeft, "upload bytes left.");
   }
 
   const range = `0-${written - 1}`;
