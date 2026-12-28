@@ -46,8 +46,8 @@ export function limit(streamInput: ReadableStream, limitBytes: number): Readable
   if (streamInput instanceof FixedLengthStream) return streamInput;
   const stream = new FixedLengthStream(limitBytes, {});
 
-  (async () => {
-    const w = stream.writable.getWriter();
+  const w = stream.writable.getWriter();
+  const copy = async () => {
     const r = streamInput.getReader();
     let written = 0;
     while (true) {
@@ -59,9 +59,11 @@ export function limit(streamInput: ReadableStream, limitBytes: number): Readable
     }
 
     r.releaseLock();
-    w.releaseLock();
-    await stream.writable.close();
-  })();
+    await w.close();
+  };
+
+  // Pass a failed read on to the consumer, which would otherwise wait forever for the remaining bytes.
+  copy().catch((err: unknown) => w.abort(err).catch(() => {}));
 
   return stream.readable;
 }
@@ -134,7 +136,7 @@ export async function* split(
     await lastIdentity.writable.close();
   })()
     .then()
-    .catch((err) => {
+    .catch((err: unknown) => {
       console.log("Error on last identity", err);
       throw err;
     });

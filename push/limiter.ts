@@ -39,7 +39,7 @@ export class ReadableLimiter extends stream.Readable {
       return;
     }
 
-    this.reader.read().then((result) => {
+    const next = this.reader.read().then((result) => {
       if (result.done) return this.push(null);
 
       let arr = result.value as Uint8Array;
@@ -54,6 +54,11 @@ export class ReadableLimiter extends stream.Readable {
       this.push(arr);
       this.limit -= arr.length;
       this.written += arr.length;
+    });
+
+    next.catch((err: unknown) => {
+      // Fail this upload, so that the caller can retry it. An unhandled rejection would stop the process.
+      this.destroy(err instanceof Error ? err : new Error(String(err)));
     });
   }
 }
