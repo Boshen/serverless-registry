@@ -10,10 +10,10 @@
     "generate-types": "wrangler types --config test/wrangler.test.jsonc --include-env=false",
     "generate-types:check": "wrangler types --config test/wrangler.test.jsonc --include-env=false --check",
     "typecheck": "tsc --noEmit && tsc --noEmit --project test/tsconfig.json && tsc --noEmit --project push/tsconfig.json",
-    "lint": "eslint .",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "test": "vitest run"
+    "lint": "vp lint",
+    "format": "vp fmt",
+    "format:check": "vp fmt --check",
+    "test": "vp test run"
   },
   "dependencies": {
     "@tsndr/cloudflare-worker-jwt": "^3.2.3",
@@ -22,19 +22,17 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
-    "@cloudflare/vitest-pool-workers": "^0.21.3",
-    "@eslint/js": "^10.0.1",
+    "@cloudflare/oxlint-config": "^0.4.0",
+    "@cloudflare/vitest-plugin": "^1.13.2",
     "@types/node": "26.2.0",
     "@typescript/native": "npm:typescript@^7.0.2",
-    "eslint": "^10.8.1",
-    "prettier": "3.9.6",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "typescript-eslint": "^8.67.0",
-    "vitest": "^4.1.10",
+    "vite-plus": "catalog:",
+    "vitest": "catalog:",
     "wrangler": "^4.123.0"
   },
   "engines": {
-    "node": ">=24.0.0",
+    "node": ">=24.11.0",
     "pnpm": ">=11.0.0"
   },
   "license": "Apache-2.0",

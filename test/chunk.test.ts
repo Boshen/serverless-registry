@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { limit } from "../src/chunk";
 
 test("limit() passes a failed read on to the consumer", async () => {
