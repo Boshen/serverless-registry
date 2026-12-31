@@ -28,8 +28,11 @@ export default defineConfig({
   lint: {
     extends: [cloudflare],
     env: cloudflare.env,
+    jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
     ignorePatterns: [...cloudflare.ignorePatterns, "worker-configuration.d.ts"],
     rules: {
+      "vite-plus/prefer-vite-plus-imports": "error",
+
       // Carried over from the previous ESLint config; the preset does not set these.
       "eslint/no-unassigned-vars": "error",
       "eslint/no-unused-vars": [

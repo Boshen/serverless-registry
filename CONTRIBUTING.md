@@ -38,6 +38,13 @@ Test the registry with unit tests by running `vitest` with `miniflare 3`.
 $ pnpm test
 ```
 
+Check format, lint and types, or fix what can be fixed:
+
+```bash
+$ pnpm check
+$ pnpm check:fix
+```
+
 ## Making a change
 
 Fork the repository and make changes on a new branch. Then after you're done, submit a PR so the maintainers can review it.
