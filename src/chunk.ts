@@ -76,11 +76,12 @@ export async function* split(
   let leftOver: Uint8Array | undefined = undefined;
   while (size > maxSize) {
     size -= maxSize;
-    const identity = new IdentityTransformStream();
+    // Not an IdentityTransformStream: aborting one leaves an unhandled rejection behind.
+    const identity = new TransformStream();
     // The way we split is creating another stream that we write to that we know we will only write maxSize.
     // The leftovers will be written on the next write when we know they don't surpass maxSize.
+    const writer = identity.writable.getWriter();
     const chunkTask = (async () => {
-      const writer = identity.writable.getWriter();
       const reader = stream.getReader();
       let writtenUntilNow = 0;
       // write the previous leftovers
@@ -112,34 +113,37 @@ export async function* split(
 
       // release everything
       reader.releaseLock();
-      writer.releaseLock();
-      await identity.writable.close();
+      await writer.close();
     })();
+    // Pass a failed read on to the consumer. `await chunkTask` below still throws it if the consumer goes on.
+    chunkTask.catch((err: unknown) => writer.abort(err).catch(() => {}));
     yield [limit(identity.readable, maxSize), maxSize];
     await chunkTask;
   }
 
   const lastIdentity = new TransformStream();
   // Flush the leftovers and the rest of the reader
+  const writer = lastIdentity.writable.getWriter();
   const t = (async () => {
-    const writer = lastIdentity.writable.getWriter();
     if (leftOver) {
       await writer.write(leftOver);
     }
 
-    for await (const value of stream.values()) {
-      const v = value as Uint8Array;
-      await writer.write(v);
+    // Not `stream.values()`: a failed read there leaves an unhandled rejection behind.
+    const reader = stream.getReader();
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      await writer.write(value as Uint8Array);
     }
 
-    writer.releaseLock();
-    await lastIdentity.writable.close();
-  })()
-    .then()
-    .catch((err: unknown) => {
-      console.log("Error on last identity", err);
-      throw err;
-    });
+    reader.releaseLock();
+    await writer.close();
+  })();
+  t.catch((err: unknown) => {
+    console.log("Error on last identity", err);
+    return writer.abort(err).catch(() => {});
+  });
 
   yield [limit(lastIdentity.readable, size), size];
   await t;
