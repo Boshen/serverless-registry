@@ -43,6 +43,7 @@ export default defineConfig({
       ],
       "eslint/prefer-rest-params": "error",
       "eslint/prefer-spread": "error",
+      "typescript/no-namespace": "error",
       "typescript/no-this-alias": "error",
 
       // `== null` checks for both null and undefined.
