@@ -9,6 +9,9 @@ export default defineConfig({
     }),
   ],
   test: {
+    // The Workers test plugin loses the source maps of files from Vitest's module cache, so failures
+    // would point at the wrong line.
+    fsModuleCache: false,
     silent: "passed-only",
   },
   fmt: {
