@@ -44,3 +44,42 @@ test("split() passes a failed read in a full chunk on to the consumer", async ()
 test("split() passes a failed read in the last chunk on to the consumer", async () => {
   await expect(readAll(failingSource(6, 6), 15, 10)).rejects.toThrow("source failed");
 });
+
+test("split() reads at most one source chunk ahead of the consumer", async () => {
+  let pulled = 0;
+  const source = new ReadableStream(
+    {
+      pull(controller) {
+        pulled += 5;
+        controller.enqueue(new Uint8Array(5));
+        if (pulled === 100) controller.close();
+      },
+    },
+    { highWaterMark: 0 },
+  );
+
+  const pulledBeforeFirstRead: number[] = [];
+  let read = 0;
+  for await (const [chunk] of split(source, 100, 40)) {
+    await scheduler.wait(10);
+    pulledBeforeFirstRead.push(pulled - read);
+    read += (await new Response(chunk).arrayBuffer()).byteLength;
+  }
+
+  expect(read).toBe(100);
+  expect(pulledBeforeFirstRead).toEqual([5, 5, 5]);
+});
+
+test("split() fails when the source is longer than size, even if the consumer stops reading at size", async () => {
+  const source = new ReadableStream({
+    start(controller) {
+      for (let i = 0; i < 6; i++) controller.enqueue(new Uint8Array(5));
+      controller.close();
+    },
+  });
+
+  const readParts = async () => {
+    for await (const [chunk, size] of split(source, 25, 10)) await new Response(limit(chunk, size)).arrayBuffer();
+  };
+  await expect(readParts()).rejects.toThrow("longer than its declared size");
+});

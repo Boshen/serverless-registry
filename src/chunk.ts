@@ -76,8 +76,8 @@ export async function* split(
   let leftOver: Uint8Array | undefined = undefined;
   while (size > maxSize) {
     size -= maxSize;
-    // Not an IdentityTransformStream: aborting one leaves an unhandled rejection behind.
-    const identity = new TransformStream();
+    // Unlike a TransformStream, this only accepts a write once the consumer reads, so nothing piles up in memory.
+    const identity = new FixedLengthStream(maxSize);
     // The way we split is creating another stream that we write to that we know we will only write maxSize.
     // The leftovers will be written on the next write when we know they don't surpass maxSize.
     const writer = identity.writable.getWriter();
@@ -117,16 +117,24 @@ export async function* split(
     })();
     // Pass a failed read on to the consumer. `await chunkTask` below still throws it if the consumer goes on.
     chunkTask.catch((err: unknown) => writer.abort(err).catch(() => {}));
-    yield [limit(identity.readable, maxSize), maxSize];
+    yield [identity.readable, maxSize];
     await chunkTask;
   }
 
-  const lastIdentity = new TransformStream();
+  const lastIdentity = new FixedLengthStream(size);
   // Flush the leftovers and the rest of the reader
   const writer = lastIdentity.writable.getWriter();
   const t = (async () => {
+    let remaining = size;
+    const write = async (value: Uint8Array) => {
+      remaining -= value.length;
+      // A consumer that stops reading after `size` bytes would leave the extra write waiting forever.
+      if (remaining < 0) throw new Error("The stream is longer than its declared size");
+      await writer.write(value);
+    };
+
     if (leftOver) {
-      await writer.write(leftOver);
+      await write(leftOver);
     }
 
     // Not `stream.values()`: a failed read there leaves an unhandled rejection behind.
@@ -134,7 +142,7 @@ export async function* split(
     while (true) {
       const { value, done } = await reader.read();
       if (done) break;
-      await writer.write(value as Uint8Array);
+      await write(value as Uint8Array);
     }
 
     reader.releaseLock();
@@ -145,7 +153,7 @@ export async function* split(
     return writer.abort(err).catch(() => {});
   });
 
-  yield [limit(lastIdentity.readable, size), size];
+  yield [lastIdentity.readable, size];
   await t;
   await stream.getReader().closed;
 }
